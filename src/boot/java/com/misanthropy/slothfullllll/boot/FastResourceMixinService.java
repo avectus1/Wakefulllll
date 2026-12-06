@@ -18,7 +18,7 @@ import org.spongepowered.asm.service.IMixinService;
 import org.spongepowered.asm.service.ITransformerProvider;
 import org.spongepowered.asm.util.ReEntranceLock;
 
-final class FastResourceMixinService implements IMixinService {
+public final class FastResourceMixinService implements IMixinService {
     private static final Object MISSING = new Object();
 
     private final IMixinService delegate;
