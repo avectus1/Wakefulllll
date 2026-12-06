@@ -42,11 +42,48 @@ public final class SlothfullllllService implements ITransformationService {
                 LOGGER.warn("Lambda form pins unavailable, method handle forms are cached the normal way instead..", t);
             }
         }
+        if (Config.enabled("event_bus_unregister")) {
+            try {
+                LoaderPatches.eventBusUnregister();
+            } catch (Throwable t) {
+                LOGGER.warn("Event listener unregister unavailable, listeners are unregistered the normal way instead..", t);
+            }
+        }
+        if (Config.enabled("event_bus_parent_cache")) {
+            try {
+                LoaderPatches.eventBusParentCache();
+            } catch (Throwable t) {
+                LOGGER.warn("Event parent class cache unavailable, parent classes are looked up the normal way instead..", t);
+            }
+        }
+        boolean stages = Config.enabled("mod_stage_order");
+        boolean pump = Config.enabled("early_window_pump");
+        if (stages || pump) {
+            try {
+                LoaderPatches.classLoaderHooks(stages, pump);
+            } catch (Throwable t) {
+                LOGGER.warn("Mod stage ordering and early window pump unavailable, mods load the normal way instead..", t);
+            }
+        }
         if (Config.enabled("jar_packages")) {
             try {
                 LoaderPatches.jarPackages();
             } catch (Throwable t) {
                 LOGGER.warn("Jar package speedup unavailable, packages are listed the normal way instead..", t);
+            }
+        }
+        if (Config.enabled("jar_reads")) {
+            try {
+                LoaderPatches.jarReads();
+            } catch (Throwable t) {
+                LOGGER.warn("Faster jar reads unavailable, jar files are read the normal way instead..", t);
+            }
+        }
+        if (Config.enabled("event_bus_growth")) {
+            try {
+                LoaderPatches.eventBusGrowth();
+            } catch (Throwable t) {
+                LOGGER.warn("Event listener list growth unavailable, listener lists grow the normal way instead..", t);
             }
         }
         if (Config.enabled("union_fs_open")) {
@@ -61,6 +98,27 @@ public final class SlothfullllllService implements ITransformationService {
                 LoaderPatches.parallelModScan();
             } catch (Throwable t) {
                 LOGGER.warn("Parallel mod scan unavailable, mods are scanned one by one instead..", t);
+            }
+        }
+        if (Config.enabled("parallel_class_scan")) {
+            try {
+                LoaderPatches.parallelClassScan();
+            } catch (Throwable t) {
+                LOGGER.warn("Parallel class scan unavailable, mod classes are scanned on one thread instead..", t);
+            }
+        }
+        if (Config.enabled("mod_scan_cache")) {
+            try {
+                LoaderPatches.scanCache();
+            } catch (Throwable t) {
+                LOGGER.warn("Mod scan cache unavailable, mod classes are scanned every launch instead..", t);
+            }
+        }
+        if (Config.enabled("access_transformer_index")) {
+            try {
+                LoaderPatches.accessTransformerIndex();
+            } catch (Throwable t) {
+                LOGGER.warn("Access transformer index unavailable, access transformers are searched the normal way instead..", t);
             }
         }
     }

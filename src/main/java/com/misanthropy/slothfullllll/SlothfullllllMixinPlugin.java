@@ -22,6 +22,7 @@ public final class SlothfullllllMixinPlugin implements IMixinConfigPlugin {
             "iceandfire", "iceandfire",
             "nuclearcraft", "nuclearcraft",
             "prism", "prism");
+    private static final Map<String, List<String>> YIELDS_TO = Map.of("lazy_dfu", List.of("modernfix", "lazydfu"));
 
     private final Properties config = new Properties();
 
@@ -41,6 +42,11 @@ public final class SlothfullllllMixinPlugin implements IMixinConfigPlugin {
         String feature = mixinClassName.substring(ROOT.length(), mixinClassName.indexOf('.', ROOT.length()));
         if ("false".equalsIgnoreCase(this.config.getProperty(feature, "true").trim())) {
             return false;
+        }
+        for (String other : YIELDS_TO.getOrDefault(feature, List.of())) {
+            if (LoadingModList.get().getModFileById(other) != null) {
+                return false;
+            }
         }
         String modId = MOD_IDS.get(feature);
         return modId == null || LoadingModList.get().getModFileById(modId) != null;

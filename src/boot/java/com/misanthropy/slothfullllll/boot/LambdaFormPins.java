@@ -3,6 +3,9 @@ package com.misanthropy.slothfullllll.boot;
 import java.lang.instrument.ClassFileTransformer;
 import java.lang.instrument.Instrumentation;
 import java.security.ProtectionDomain;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
@@ -23,11 +26,63 @@ final class LambdaFormPins {
     private static final String FORM = "java/lang/invoke/LambdaForm";
     private static final String HOOK = "java/lang/invoke/SlothfullllllLambdaFormPins";
     private static final String TEMPLATE = "com/misanthropy/slothfullllll/boot/LambdaFormPinsHook";
+    private static final String PREFIX = "java.lang.invoke.LambdaForm$";
+    private static final int CAP = 50_000;
+    private static final Set<Class<?>> PINNED = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private LambdaFormPins() {
     }
 
     static void apply() throws Throwable {
+        if ("exact".equals(System.getProperty("slothfullllll.lambdaFormPins"))) {
+            exact();
+            return;
+        }
+        Instrumentation instrumentation = ModuleGraphFix.instrumentation();
+        Thread thread = new Thread(() -> scan(instrumentation), "Slothfullllll lambda form pins");
+        thread.setDaemon(true);
+        thread.setPriority(Thread.MIN_PRIORITY);
+        thread.start();
+        SlothfullllllService.LOGGER.info("Lambda form pins installed");
+    }
+
+    private static void scan(Instrumentation instrumentation) {
+        long start = System.nanoTime();
+        int scans = 0;
+        try {
+            while (PINNED.size() < CAP) {
+                Thread.sleep(System.nanoTime() - start < 300_000_000_000L ? 10_000 : 60_000);
+                Thread self = Thread.currentThread();
+                Class<?>[] all;
+                long before = System.nanoTime();
+                self.setPriority(Thread.MAX_PRIORITY);
+                try {
+                    all = instrumentation.getAllLoadedClasses();
+                } finally {
+                    self.setPriority(Thread.MIN_PRIORITY);
+                }
+                long listed = System.nanoTime();
+                for (Class<?> type : all) {
+                    if (type.isHidden() && PINNED.size() < CAP && type.getName().startsWith(PREFIX)) {
+                        PINNED.add(type);
+                    }
+                }
+                scans++;
+                if (scans == 1 || scans == 30) {
+                    SlothfullllllService.LOGGER.info("Lambda form pins: {} pinned, {} classes loaded, listing took {} ms", PINNED.size(), all.length, (listed - before) / 1_000_000L);
+                }
+            }
+        } catch (InterruptedException ignored) {
+        } catch (Throwable t) {
+            SlothfullllllService.LOGGER.warn("Lambda form pins stopped", t);
+        }
+    }
+
+    static int pinned() {
+        return PINNED.size();
+    }
+
+    private static void exact() throws Throwable {
         Class<?> form = Class.forName(FORM.replace('/', '.'), false, null);
         Instrumentation instrumentation = ModuleGraphFix.instrumentation();
         if (!instrumentation.isRetransformClassesSupported()) {

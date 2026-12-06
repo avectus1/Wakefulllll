@@ -12,9 +12,20 @@
     "kiwi.AnnotatedTypeLoaderMixin",
     "nuclearcraft.TextureUtilMixin",
     "prism.WebColorsMixin",
-    "toomanyplayers.TooManyPlayersMixin"
+    "toomanyplayers.TooManyPlayersMixin",
+    "lazy_dfu.DataFixersMixin",
+    "registry_growth.NamespacedWrapperMixin"
   ],
   "injectors": {
     "defaultRequire": 0
-  }
+  },
+  "client": [
+    "font_warmup.FontManagerMixin",
+    "font_warmup.FontSetMixin",
+    "loading_fade.ForgeLoadingOverlayMixin",
+    "shader_cache.EffectInstanceMixin",
+    "shader_cache.ProgramAccessor",
+    "shader_cache.ProgramMixin",
+    "shader_cache.ShaderInstanceMixin"
+  ]
 }

@@ -12,7 +12,9 @@ final class Config {
     static final Path FILE = Path.of("config", "slothfullllll.properties");
     private static final List<String> KEYS = List.of(
             "module_graph", "mixin_config_lookup", "mixin_opcode_names", "nested_jar_cache", "forge_pack_listing",
-            "jar_packages", "union_fs_open", "parallel_mod_scan", "mixin_target_index", "skip_bytecode_verification", "class_prefetch", "late_class_prefetch", "lambda_form_pins",
+            "jar_packages", "jar_reads", "event_bus_growth", "union_fs_open", "parallel_mod_scan", "parallel_class_scan", "mod_scan_cache","access_transformer_index", "mixin_target_index", "skip_bytecode_verification", "class_prefetch", "late_class_prefetch", "lambda_form_pins",
+            "mod_stage_order", "early_window_pump", "event_bus_unregister", "event_bus_parent_cache",
+            "registry_growth", "lazy_dfu", "loading_fade", "font_warmup", "shader_cache",
             "kiwi", "toomanyplayers", "jitl", "iceandfire", "nuclearcraft", "prism");
     private static final Properties VALUES = load();
 
