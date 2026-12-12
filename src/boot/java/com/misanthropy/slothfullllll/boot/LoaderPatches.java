@@ -33,9 +33,10 @@ final class LoaderPatches {
     }
 
     static void jarPackages() throws Throwable {
-        Class<?> jar = load("cpw.mods.jarhandling.impl.Jar");
-        String hook = hook(jar, "PackagesHook");
-        install(jar, "Jar package listing", bytes -> prologue(bytes, "getPackages", "()Ljava/util/Set;", hook, "prime"));
+        // SecureJarHandler 3 keeps the package set on JarContentsImpl instead of Jar
+        Class<?> contents = load("cpw.mods.jarhandling.impl.JarContentsImpl");
+        String hook = hook(contents, "PackagesHook");
+        install(contents, "Jar package listing", bytes -> prologue(bytes, "getPackages", "()Ljava/util/Set;", hook, "prime"));
     }
 
     static void unionFsOpen() throws Throwable {
@@ -44,82 +45,38 @@ final class LoaderPatches {
         install(provider, "Unlocked union file system open", bytes -> provider(bytes, hook));
     }
 
-    static void parallelModScan() throws Throwable {
-        Class<?> locator = load("net.minecraftforge.fml.loading.moddiscovery.AbstractJarFileModLocator");
-        String hook = hook(locator, "ModScanHook");
-        install(locator, "Parallel mod scan", bytes -> locator(bytes, hook));
-    }
-
-    static void parallelClassScan() throws Throwable {
-        Class<?> handler = load("net.minecraftforge.fml.loading.moddiscovery.BackgroundScanHandler");
-        String hook = hook(handler, "ClassScanHook");
-        install(handler, "Parallel class scan", bytes -> scanHandler(bytes, hook));
-    }
-
     static void jarReads() throws Throwable {
         Class<?> jar = load("cpw.mods.jarhandling.impl.Jar");
         Class<?> provider = load("cpw.mods.jarhandling.impl.Jar$JarModuleDataProvider");
         String hook = hook(jar, "JarHook");
-        // the jar package listing patch already retransforms Jar, so both go into one install
-        boolean packages = Config.enabled("jar_packages");
-        String packagesHook = packages ? hook(jar, "PackagesHook") : null;
-        install(jar, "Unsigned jar verify shortcut", bytes -> {
-            byte[] out = packages ? prologue(bytes, "getPackages", "()Ljava/util/Set;", packagesHook, "prime") : bytes;
-            return guard(out == null ? bytes : out, "verifyPath", "(Ljava/nio/file/Path;)Lcpw/mods/jarhandling/SecureJar$Status;",
-                    hook, "status", "(Lcpw/mods/jarhandling/SecureJar;Ljava/nio/file/Path;)Ljava/lang/Object;", "cpw/mods/jarhandling/SecureJar$Status");
-        });
+        install(jar, "Unsigned jar verify shortcut", bytes -> guard(bytes, "verifyPath", "(Ljava/nio/file/Path;)Lcpw/mods/jarhandling/SecureJar$Status;",
+                hook, "status", "(Lcpw/mods/jarhandling/SecureJar;Ljava/nio/file/Path;)Ljava/lang/Object;", "cpw/mods/jarhandling/SecureJar$Status"));
         install(provider, "Direct jar class reads", bytes -> delegate(bytes, "open", "(Ljava/lang/String;)Ljava/util/Optional;",
                 "cpw/mods/jarhandling/impl/Jar$JarModuleDataProvider", "jar", "Lcpw/mods/jarhandling/impl/Jar;",
                 hook, "open", "(Lcpw/mods/jarhandling/SecureJar;Ljava/lang/String;)Ljava/util/Optional;"));
     }
 
-    static void eventBusGrowth() throws Throwable {
-        Class<?> list = load("net.minecraftforge.eventbus.ListenerList");
-        String hook = hook(list, "EventBusHook");
-        install(list, "Event listener list growth", bytes -> rewrite(bytes, "resize", "(I)V", mv -> new MethodVisitor(Opcodes.ASM9, mv) {
-            @Override
-            public void visitCode() {
-                super.visitCode();
-                super.visitVarInsn(Opcodes.ILOAD, 0);
-                super.visitMethodInsn(Opcodes.INVOKESTATIC, hook, "round", "(I)I", false);
-                super.visitVarInsn(Opcodes.ISTORE, 0);
-            }
-        }));
-    }
-
     static void eventBusUnregister() throws Throwable {
-        Class<?> inst = load("net.minecraftforge.eventbus.ListenerList$ListenerListInst");
+        Class<?> inst = load("net.neoforged.bus.ListenerList");
         install(inst, "Event listener unregister", LoaderPatches::unregisterLoop);
     }
 
-    static void eventBusParentCache() throws Throwable {
-        Class<?> transformer = load("net.minecraftforge.eventbus.EventSubclassTransformer");
-        String hook = hook(transformer, "EventParentHook");
-        install(transformer, "Event parent class cache", bytes -> parentLoads(bytes, hook));
-    }
-
     static void classLoaderHooks(boolean stages, boolean pump) throws Throwable {
+        // stages is always false on NeoForge: FML 4 already runs mod tasks as soon as their dependencies finish
         Class<?> loader = load("cpw.mods.cl.ModuleClassLoader");
         String hook = hook(loader, "ModuleLoaderHook");
         boolean pumping = pump && armPump();
-        if (!stages && !pumping) {
+        if (!pumping) {
             return;
         }
-        boolean installed = install(loader, "Class loader hooks", bytes -> loaderHooks(bytes, hook, stages, pumping));
+        boolean installed = install(loader, "Class loader hooks", bytes -> loaderHooks(bytes, hook, false, true));
         if (!installed) {
             return;
         }
         Class<?> copy = Class.forName(hook.replace('/', '.'), false, loader.getClassLoader());
         MethodHandles.Lookup lookup = ModuleGraphFix.implLookup();
-        if (stages) {
-            MethodHandle patcher = MethodHandles.lookup().findStatic(ModStagePatcher.class, "patch",
-                    MethodType.methodType(byte[].class, Object.class, byte[].class, String.class));
-            lookup.findStaticSetter(copy, "patcher", MethodHandle.class).invoke(patcher);
-        }
-        if (pumping) {
-            lookup.findStaticSetter(copy, "pump", BooleanSupplier.class).invoke((BooleanSupplier) new EarlyWindowPump());
-            lookup.findStaticSetter(copy, "main", Thread.class).invoke(Thread.currentThread());
-        }
+        lookup.findStaticSetter(copy, "pump", BooleanSupplier.class).invoke((BooleanSupplier) new EarlyWindowPump());
+        lookup.findStaticSetter(copy, "main", Thread.class).invoke(Thread.currentThread());
     }
 
     static byte[] loaderHooks(byte[] original, String hook, boolean stages, boolean pumping) {
@@ -139,7 +96,7 @@ final class LoaderPatches {
             SlothfullllllService.LOGGER.info("Early window pump left off, the loader is not starting on the main thread");
             return false;
         }
-        Class<?> handler = load("net.minecraftforge.fml.loading.ImmediateWindowHandler");
+        Class<?> handler = load("net.neoforged.fml.loading.ImmediateWindowHandler");
         String hook = hook(handler, "HandoffHook");
         boolean installed = install(handler, "Early window pump stop", bytes ->
                 prologue(bytes, "setupMinecraftWindow", "(Ljava/util/function/IntSupplier;Ljava/util/function/IntSupplier;Ljava/util/function/Supplier;Ljava/util/function/LongSupplier;)J", hook, "handoff"));
@@ -151,19 +108,19 @@ final class LoaderPatches {
     }
 
     static void scanCache() throws Throwable {
-        Class<?> scanner = load("net.minecraftforge.fml.loading.moddiscovery.Scanner");
+        Class<?> scanner = load("net.neoforged.fml.loading.modscan.Scanner");
         String hook = hook(scanner, "ScanCacheHook");
         int[] count = new int[1];
         install(scanner, "Mod scan cache", bytes -> {
-            byte[] out = rewrite(bytes, "scan", "()Lnet/minecraftforge/forgespi/language/ModFileScanData;", mv -> new MethodVisitor(Opcodes.ASM9, mv) {
+            byte[] out = rewrite(bytes, "scan", "()Lnet/neoforged/neoforgespi/language/ModFileScanData;", mv -> new MethodVisitor(Opcodes.ASM9, mv) {
                 @Override
                 public void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
-                    if (opcode == Opcodes.INVOKEVIRTUAL && owner.equals("net/minecraftforge/fml/loading/moddiscovery/ModFile")
+                    if (opcode == Opcodes.INVOKEVIRTUAL && owner.equals("net/neoforged/fml/loading/moddiscovery/ModFile")
                             && name.equals("scanFile") && descriptor.equals("(Ljava/util/function/Consumer;)V")) {
                         count[0]++;
                         super.visitVarInsn(Opcodes.ALOAD, 1);
                         super.visitMethodInsn(Opcodes.INVOKESTATIC, hook, "scanFile",
-                                "(Lnet/minecraftforge/fml/loading/moddiscovery/ModFile;Ljava/util/function/Consumer;Lnet/minecraftforge/forgespi/language/ModFileScanData;)V", false);
+                                "(Lnet/neoforged/fml/loading/moddiscovery/ModFile;Ljava/util/function/Consumer;Lnet/neoforged/neoforgespi/language/ModFileScanData;)V", false);
                         return;
                     }
                     super.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
@@ -179,7 +136,7 @@ final class LoaderPatches {
     }
 
     static void accessTransformerIndex() throws Throwable {
-        Class<?> list = load("net.minecraftforge.accesstransformer.parser.AccessTransformerList");
+        Class<?> list = load("net.neoforged.accesstransformer.parser.AccessTransformerList");
         String hook = hook(list, "AtIndexHook");
         install(list, "Access transformer index", bytes -> atList(bytes, hook));
     }
@@ -264,25 +221,8 @@ final class LoaderPatches {
         });
     }
 
-    static byte[] parentLoads(byte[] original, String hook) {
-        int[] count = new int[1];
-        byte[] out = rewrite(original, "buildEvents", "(Lorg/objectweb/asm/tree/ClassNode;)Z", mv -> new MethodVisitor(Opcodes.ASM9, mv) {
-            @Override
-            public void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
-                if (opcode == Opcodes.INVOKEVIRTUAL && owner.equals("java/lang/ClassLoader") && name.equals("loadClass")
-                        && descriptor.equals("(Ljava/lang/String;)Ljava/lang/Class;")) {
-                    count[0]++;
-                    super.visitMethodInsn(Opcodes.INVOKESTATIC, hook, "load", "(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;", false);
-                    return;
-                }
-                super.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
-            }
-        });
-        return count[0] == 1 ? out : null;
-    }
-
     static byte[] unregisterLoop(byte[] original) {
-        String owner = "net/minecraftforge/eventbus/ListenerList$ListenerListInst";
+        String owner = "net/neoforged/bus/ListenerList";
         String list = "java/util/ArrayList";
         ClassReader reader = new ClassReader(original);
         ClassWriter writer = new ClassWriter(reader, 0);
@@ -304,7 +244,7 @@ final class LoaderPatches {
                 if (name.equals("forceRebuild") && descriptor.equals("()V")) {
                     found[2]++;
                 }
-                if (!name.equals("unregister") || !descriptor.equals("(Lnet/minecraftforge/eventbus/api/IEventListener;)V")) {
+                if (!name.equals("unregister") || !descriptor.equals("(Lnet/neoforged/bus/api/EventListener;)V")) {
                     return mv;
                 }
                 Label loop = new Label();
@@ -440,64 +380,35 @@ final class LoaderPatches {
         return found[0] ? writer.toByteArray() : null;
     }
 
-    static byte[] scanHandler(byte[] original, String hook) {
-        int[] count = new int[2];
-        byte[] out = rewrite(original, "<init>", "(Ljava/util/List;)V", mv -> new MethodVisitor(Opcodes.ASM9, mv) {
-            @Override
-            public void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
-                if (opcode == Opcodes.INVOKESTATIC && owner.equals("java/util/concurrent/Executors") && name.equals("newSingleThreadExecutor")
-                        && descriptor.equals("(Ljava/util/concurrent/ThreadFactory;)Ljava/util/concurrent/ExecutorService;")) {
-                    count[0]++;
-                    super.visitMethodInsn(Opcodes.INVOKESTATIC, hook, "executor", descriptor, false);
-                    return;
-                }
-                super.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
-            }
-
-            @Override
-            public void visitFieldInsn(int opcode, String owner, String name, String descriptor) {
-                if (opcode == Opcodes.PUTFIELD && descriptor.equals("Ljava/util/List;")
-                        && (name.equals("scannedFiles") || name.equals("pendingFiles") || name.equals("allFiles"))) {
-                    count[1]++;
-                    super.visitMethodInsn(Opcodes.INVOKESTATIC, hook, "sync", "(Ljava/util/List;)Ljava/util/List;", false);
-                }
-                super.visitFieldInsn(opcode, owner, name, descriptor);
-            }
-        });
-        return count[0] == 1 && count[1] == 3 ? out : null;
-    }
-
     static byte[] atList(byte[] original, String hook) {
-        String owner = "net/minecraftforge/accesstransformer/parser/AccessTransformerList";
-        String contains = "(Lorg/objectweb/asm/Type;)Z";
+        // AT 10 already caches containsClassTarget, only the per class lookup still walks every transformer
+        String owner = "net/neoforged/accesstransformer/parser/AccessTransformerList";
         String forTarget = "(Lorg/objectweb/asm/Type;)Ljava/util/Map;";
         ClassReader reader = new ClassReader(original);
         ClassWriter writer = new ClassWriter(reader, 0);
-        int[] found = new int[3];
+        int[] found = new int[2];
         reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
             @Override
             public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
                 MethodVisitor mv = super.visitMethod(access, name, descriptor, signature, exceptions);
-                boolean isContains = name.equals("containsClassTarget") && descriptor.equals(contains);
-                if (isContains || (name.equals("getTransformersForTarget") && descriptor.equals(forTarget))) {
-                    found[isContains ? 0 : 1]++;
+                if (name.equals("getTransformersForTarget") && descriptor.equals(forTarget)) {
+                    found[0]++;
                     mv.visitCode();
                     mv.visitVarInsn(Opcodes.ALOAD, 0);
                     mv.visitFieldInsn(Opcodes.GETFIELD, owner, "accessTransformers", "Ljava/util/Map;");
                     mv.visitVarInsn(Opcodes.ALOAD, 1);
-                    mv.visitMethodInsn(Opcodes.INVOKESTATIC, hook, isContains ? "contains" : "forTarget",
-                            "(Ljava/util/Map;Lorg/objectweb/asm/Type;)" + (isContains ? "Z" : "Ljava/util/Map;"), false);
-                    mv.visitInsn(isContains ? Opcodes.IRETURN : Opcodes.ARETURN);
+                    mv.visitMethodInsn(Opcodes.INVOKESTATIC, hook, "forTarget", "(Ljava/util/Map;Lorg/objectweb/asm/Type;)Ljava/util/Map;", false);
+                    mv.visitInsn(Opcodes.ARETURN);
                     mv.visitMaxs(2, 2);
                     mv.visitEnd();
                     return null;
                 }
-                if (name.equals("loadFromPath") && descriptor.equals("(Ljava/nio/file/Path;Ljava/lang/String;)V")) {
+                if (name.equals("loadAT") && descriptor.equals("(Lorg/antlr/v4/runtime/CharStream;)V")) {
                     return new MethodVisitor(Opcodes.ASM9, mv) {
                         @Override
                         public void visitInsn(int opcode) {
                             if (opcode == Opcodes.RETURN) {
-                                found[2]++;
+                                found[1]++;
                                 super.visitMethodInsn(Opcodes.INVOKESTATIC, hook, "bump", "()V", false);
                             }
                             super.visitInsn(opcode);
@@ -507,7 +418,7 @@ final class LoaderPatches {
                 return mv;
             }
         }, 0);
-        return found[0] == 1 && found[1] == 1 && found[2] > 0 ? writer.toByteArray() : null;
+        return found[0] == 1 && found[1] > 0 ? writer.toByteArray() : null;
     }
 
     static byte[] mappingVersion(byte[] original, String hook) {
@@ -526,26 +437,8 @@ final class LoaderPatches {
         return count[0] == 1 ? out : null;
     }
 
-    static byte[] locator(byte[] original, String hook) {
-        int[] count = new int[1];
-        byte[] out = rewrite(original, "scanMods", "()Ljava/util/List;", mv -> new MethodVisitor(Opcodes.ASM9, mv) {
-            @Override
-            public void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
-                if (opcode == Opcodes.INVOKEINTERFACE && owner.equals("java/util/stream/Stream") && name.equals("map")
-                        && descriptor.equals("(Ljava/util/function/Function;)Ljava/util/stream/Stream;")) {
-                    count[0]++;
-                    super.visitMethodInsn(Opcodes.INVOKESTATIC, hook, "map",
-                            "(Ljava/util/stream/Stream;Ljava/util/function/Function;)Ljava/util/stream/Stream;", false);
-                    return;
-                }
-                super.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
-            }
-        });
-        return count[0] == 1 ? out : null;
-    }
-
     static byte[] provider(byte[] original, String hook) {
-        String desc = "(Ljava/lang/String;Ljava/util/function/BiPredicate;[Ljava/nio/file/Path;)L" + UNION_FS + ";";
+        String desc = "(Ljava/lang/String;Lcpw/mods/niofs/union/UnionPathFilter;[Ljava/nio/file/Path;)L" + UNION_FS + ";";
         ClassReader reader = new ClassReader(original);
         ClassWriter writer = new ClassWriter(reader, 0);
         boolean[] found = new boolean[1];
@@ -568,7 +461,7 @@ final class LoaderPatches {
                 mv.visitVarInsn(Opcodes.ALOAD, 1);
                 mv.visitVarInsn(Opcodes.ALOAD, 4);
                 mv.visitMethodInsn(Opcodes.INVOKESPECIAL, UNION_FS, "<init>",
-                        "(L" + PROVIDER + ";Ljava/util/function/BiPredicate;Ljava/lang/String;[Ljava/nio/file/Path;)V", false);
+                        "(L" + PROVIDER + ";Lcpw/mods/niofs/union/UnionPathFilter;Ljava/lang/String;[Ljava/nio/file/Path;)V", false);
                 mv.visitVarInsn(Opcodes.ASTORE, 5);
                 mv.visitVarInsn(Opcodes.ALOAD, 0);
                 mv.visitFieldInsn(Opcodes.GETFIELD, PROVIDER, "fileSystems", "Ljava/util/Map;");

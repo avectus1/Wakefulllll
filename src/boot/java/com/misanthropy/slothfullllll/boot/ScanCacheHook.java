@@ -26,11 +26,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
-import net.minecraftforge.fml.loading.moddiscovery.AbstractJarFileModProvider;
-import net.minecraftforge.fml.loading.moddiscovery.ModAnnotation;
-import net.minecraftforge.fml.loading.moddiscovery.ModFile;
-import net.minecraftforge.forgespi.locating.IModFile;
-import net.minecraftforge.forgespi.language.ModFileScanData;
+import net.neoforged.fml.loading.moddiscovery.ModFile;
+import net.neoforged.fml.loading.modscan.ModAnnotation;
+import net.neoforged.neoforgespi.language.ModFileScanData;
 import org.objectweb.asm.Type;
 
 public final class ScanCacheHook {
@@ -69,7 +67,7 @@ public final class ScanCacheHook {
             SecureJar jar = file.getSecureJar();
             Path path = file.getFilePath();
             if (jar == null || jar.hasSecurityData() || path.getFileSystem() != FileSystems.getDefault() || !Files.isRegularFile(path)
-                    || file.getProvider().getClass().getMethod("scanFile", IModFile.class, Consumer.class).getDeclaringClass() != AbstractJarFileModProvider.class) {
+                    || file.getClass() != ModFile.class) {
                 return null;
             }
             String identity = FORMAT + "|" + path.toAbsolutePath() + "|" + Files.size(path) + "|" + Files.getLastModifiedTime(path).toMillis();
@@ -210,8 +208,8 @@ public final class ScanCacheHook {
             writeType(out, t);
         } else if (v instanceof ModAnnotation.EnumHolder e) {
             out.writeByte(11);
-            writeString(out, e.getDesc());
-            writeString(out, e.getValue());
+            writeString(out, e.desc());
+            writeString(out, e.value());
         } else if (v.getClass() == ArrayList.class) {
             List<?> list = (List<?>) v;
             out.writeByte(12);
@@ -335,7 +333,7 @@ public final class ScanCacheHook {
 
     private static Path prepare() {
         try {
-            Path dir = Path.of(".slothfullllll", "scan").toAbsolutePath();
+            Path dir = Path.of(".wakefulllll", "scan").toAbsolutePath();
             Files.createDirectories(dir);
             long now = System.currentTimeMillis();
             try (DirectoryStream<Path> files = Files.newDirectoryStream(dir)) {

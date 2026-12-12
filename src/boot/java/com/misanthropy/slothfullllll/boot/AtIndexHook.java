@@ -2,9 +2,9 @@ package com.misanthropy.slothfullllll.boot;
 
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraftforge.accesstransformer.AccessTransformer;
-import net.minecraftforge.accesstransformer.Target;
-import net.minecraftforge.accesstransformer.TargetType;
+import net.neoforged.accesstransformer.AccessTransformer;
+import net.neoforged.accesstransformer.Target;
+import net.neoforged.accesstransformer.TargetType;
 import org.objectweb.asm.Type;
 
 public final class AtIndexHook {
@@ -16,10 +16,6 @@ public final class AtIndexHook {
 
     public static void bump() {
         version++;
-    }
-
-    public static boolean contains(Map<Target<?>, AccessTransformer> all, Type type) {
-        return index(all).containsKey(type);
     }
 
     public static Map<TargetType, Map<String, AccessTransformer>> forTarget(Map<Target<?>, AccessTransformer> all, Type type) {

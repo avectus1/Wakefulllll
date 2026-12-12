@@ -122,7 +122,7 @@ public final class NestedJarHook {
 
     private static Path prepare() {
         try {
-            Path dir = Path.of(".slothfullllll", "nested").toAbsolutePath();
+            Path dir = Path.of(".wakefulllll", "nested").toAbsolutePath();
             Files.createDirectories(dir);
             long now = System.currentTimeMillis();
             try (DirectoryStream<Path> files = Files.newDirectoryStream(dir)) {

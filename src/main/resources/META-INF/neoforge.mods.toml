@@ -1,0 +1,30 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="wakefulllll"
+version="${version}"
+displayName="Wakefulllll"
+authors="Misanthropy (original), avectus1 (NeoForge port)"
+credits="NeoForge 1.21.1 port of Slothfullllll by Misanthropy. Several speedups are reworked from Lazyyyyy by SettingDust (Apache-2.0)."
+logoFile="wakefulllll.png"
+logoBlur=false
+description='''Faster startup for big NeoForge packs: faster mod linking, jar reading and mod scanning (with a cache), faster mixin and access transformer lookup, class prefetch, a stored shader program cache, font glyph selection off the render thread, and small fixes for TooManyPlayers, Journey Into the Light, NuclearCraft and Prism. A NeoForge 1.21.1 port of Slothfullllll by Misanthropy. Every feature can be turned off in config/wakefulllll.properties.'''
+
+[[mixins]]
+config="wakefulllll.mixins.json"
+
+[[dependencies.wakefulllll]]
+    modId="neoforge"
+    type="required"
+    versionRange="[21.1,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.wakefulllll]]
+    modId="minecraft"
+    type="required"
+    versionRange="[1.21.1,1.22)"
+    ordering="NONE"
+    side="BOTH"

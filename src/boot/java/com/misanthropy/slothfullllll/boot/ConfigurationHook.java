@@ -19,7 +19,7 @@ public final class ConfigurationHook {
                 return (Configuration) handle.invoke(before, parents, after, roots);
             } catch (Throwable t) {
                 fast = null;
-                System.err.println("Slothfullllll: module graph speedup failed, modules resolve the normal way instead: " + t);
+                System.err.println("Wakefulllll: module graph speedup failed, modules resolve the normal way instead: " + t);
             }
         }
         return Configuration.resolveAndBind(before, parents, after, roots);

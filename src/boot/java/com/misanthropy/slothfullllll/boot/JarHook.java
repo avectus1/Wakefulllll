@@ -32,8 +32,9 @@ public final class JarHook {
         if (!broken) {
             try {
                 Object[] a = access(jar);
-                FileSystem fs = (FileSystem) ((Field) a[0]).get(jar);
-                Map<?, ?> overrides = (Map<?, ?>) ((Field) a[1]).get(jar);
+                Object contents = ((Field) a[3]).get(jar);
+                FileSystem fs = (FileSystem) ((Field) a[0]).get(contents);
+                Map<?, ?> overrides = (Map<?, ?>) ((Field) a[1]).get(contents);
                 Path rel = fs.getPath(name);
                 Object version = overrides.isEmpty() ? null : overrides.get(rel);
                 if (version != null) {
@@ -52,12 +53,14 @@ public final class JarHook {
     private static Object[] access(Object jar) throws ReflectiveOperationException {
         Object[] a = access;
         if (a == null) {
-            Field fs = jar.getClass().getDeclaredField("filesystem");
-            Field overrides = jar.getClass().getDeclaredField("nameOverrides");
+            Field contents = jar.getClass().getDeclaredField("contents");
+            contents.setAccessible(true);
+            Field fs = contents.getType().getDeclaredField("filesystem");
+            Field overrides = contents.getType().getDeclaredField("nameOverrides");
             fs.setAccessible(true);
             overrides.setAccessible(true);
             Method root = fs.getType().getMethod("getRoot");
-            a = access = new Object[]{fs, overrides, root};
+            a = access = new Object[]{fs, overrides, root, contents};
         }
         return a;
     }

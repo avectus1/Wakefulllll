@@ -192,7 +192,7 @@ public final class ShaderCache {
 
     private static Path prepare() {
         try {
-            Path d = Path.of(".slothfullllll", "shaders").toAbsolutePath();
+            Path d = Path.of(".wakefulllll", "shaders").toAbsolutePath();
             Files.createDirectories(d);
             long now = System.currentTimeMillis();
             try (DirectoryStream<Path> files = Files.newDirectoryStream(d)) {

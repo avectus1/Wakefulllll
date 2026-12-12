@@ -2,30 +2,25 @@
   "required": false,
   "minVersion": "0.8",
   "package": "com.misanthropy.slothfullllll.mixin",
-  "compatibilityLevel": "JAVA_17",
-  "refmap": "slothfullllll.refmap.json",
+  "compatibilityLevel": "JAVA_21",
   "plugin": "com.misanthropy.slothfullllll.SlothfullllllMixinPlugin",
   "mixins": [
-    "forge_pack_listing.DelegatingPackResourcesMixin",
     "iceandfire.TabulaModelHandlerHelperMixin",
     "jitl.ClientLoginCheckerMixin",
-    "kiwi.AnnotatedTypeLoaderMixin",
     "nuclearcraft.TextureUtilMixin",
     "prism.WebColorsMixin",
-    "toomanyplayers.TooManyPlayersMixin",
-    "lazy_dfu.DataFixersMixin",
-    "registry_growth.NamespacedWrapperMixin"
+    "toomanyplayers.TooManyPlayersMixin"
   ],
-  "injectors": {
-    "defaultRequire": 0
-  },
   "client": [
     "font_warmup.FontManagerMixin",
     "font_warmup.FontSetMixin",
-    "loading_fade.ForgeLoadingOverlayMixin",
+    "loading_fade.NeoForgeLoadingOverlayMixin",
     "shader_cache.EffectInstanceMixin",
     "shader_cache.ProgramAccessor",
     "shader_cache.ProgramMixin",
     "shader_cache.ShaderInstanceMixin"
-  ]
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
 }

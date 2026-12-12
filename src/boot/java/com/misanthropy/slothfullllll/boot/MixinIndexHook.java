@@ -58,7 +58,7 @@ public final class MixinIndexHook {
             return out;
         } catch (Throwable t) {
             broken = true;
-            System.out.println("[Slothfullllll] mixin target index disabled: " + t);
+            System.out.println("[Wakefulllll] mixin target index disabled: " + t);
             return list;
         }
     }

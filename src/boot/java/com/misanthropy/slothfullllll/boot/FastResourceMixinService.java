@@ -8,7 +8,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import org.spongepowered.asm.launch.platform.container.IContainerHandle;
 import org.spongepowered.asm.logging.ILogger;
-import org.spongepowered.asm.mixin.MixinEnvironment;
+import org.spongepowered.asm.mixin.MixinEnvironment.CompatibilityLevel;
+import org.spongepowered.asm.mixin.MixinEnvironment.Phase;
 import org.spongepowered.asm.service.IClassBytecodeProvider;
 import org.spongepowered.asm.service.IClassProvider;
 import org.spongepowered.asm.service.IClassTracker;
@@ -18,147 +19,131 @@ import org.spongepowered.asm.service.IMixinService;
 import org.spongepowered.asm.service.ITransformerProvider;
 import org.spongepowered.asm.util.ReEntranceLock;
 
+/**
+ * Public on purpose: other mods (BadOptimizations, ...) reflect on MixinService.getService().getClass()
+ * and call its methods, which fails with IllegalAccessException on a package-private class.
+ */
 public final class FastResourceMixinService implements IMixinService {
-    private static final Object MISSING = new Object();
+   private static final Object MISSING = new Object();
+   private final IMixinService delegate;
+   private final Map<ClassLoader, Object> indexes = new WeakHashMap<>();
 
-    private final IMixinService delegate;
-    private final Map<ClassLoader, Object> indexes = new WeakHashMap<>();
+   public FastResourceMixinService(IMixinService delegate) {
+      this.delegate = delegate;
+   }
 
-    FastResourceMixinService(IMixinService delegate) {
-        this.delegate = delegate;
-    }
-
-    @Override
-    public InputStream getResourceAsStream(String name) {
-        if (name.indexOf('/') < 0 && name.endsWith(".json")) {
-            ClassLoader loader = Thread.currentThread().getContextClassLoader();
-            RootResourceIndex index = loader == null ? null : this.index(loader);
-            if (index != null) {
-                URL url = index.find(name);
-                if (url == null) {
-                    return null;
-                }
-                try {
-                    return url.openStream();
-                } catch (IOException e) {
-                    return null;
-                }
+   public InputStream getResourceAsStream(String name) {
+      if (name.indexOf(47) < 0 && name.endsWith(".json")) {
+         ClassLoader loader = Thread.currentThread().getContextClassLoader();
+         RootResourceIndex index = loader == null ? null : this.index(loader);
+         if (index != null) {
+            URL url = index.find(name);
+            if (url == null) {
+               return null;
             }
-        }
-        return this.delegate.getResourceAsStream(name);
-    }
 
-    private synchronized RootResourceIndex index(ClassLoader loader) {
-        Object index = this.indexes.get(loader);
-        if (index == null) {
-            index = RootResourceIndex.build(loader);
-            this.indexes.put(loader, index == null ? MISSING : index);
-        }
-        return index instanceof RootResourceIndex root ? root : null;
-    }
+            try {
+               return url.openStream();
+            } catch (IOException var6) {
+               return null;
+            }
+         }
+      }
 
-    @Override
-    public String getName() {
-        return this.delegate.getName();
-    }
+      return this.delegate.getResourceAsStream(name);
+   }
 
-    @Override
-    public boolean isValid() {
-        return this.delegate.isValid();
-    }
+   private synchronized RootResourceIndex index(ClassLoader loader) {
+      Object index = this.indexes.get(loader);
+      if (index == null) {
+         index = RootResourceIndex.build(loader);
+         this.indexes.put(loader, index == null ? MISSING : index);
+      }
 
-    @Override
-    public void prepare() {
-        this.delegate.prepare();
-    }
+      return index instanceof RootResourceIndex root ? root : null;
+   }
 
-    @Override
-    public MixinEnvironment.Phase getInitialPhase() {
-        return this.delegate.getInitialPhase();
-    }
+   public String getName() {
+      return this.delegate.getName();
+   }
 
-    @Override
-    public void offer(IMixinInternal internal) {
-        this.delegate.offer(internal);
-    }
+   public boolean isValid() {
+      return this.delegate.isValid();
+   }
 
-    @Override
-    public void init() {
-        this.delegate.init();
-    }
+   public void prepare() {
+      this.delegate.prepare();
+   }
 
-    @Override
-    public void beginPhase() {
-        this.delegate.beginPhase();
-    }
+   public Phase getInitialPhase() {
+      return this.delegate.getInitialPhase();
+   }
 
-    @Override
-    public void checkEnv(Object bootSource) {
-        this.delegate.checkEnv(bootSource);
-    }
+   public void offer(IMixinInternal internal) {
+      this.delegate.offer(internal);
+   }
 
-    @Override
-    public ReEntranceLock getReEntranceLock() {
-        return this.delegate.getReEntranceLock();
-    }
+   public void init() {
+      this.delegate.init();
+   }
 
-    @Override
-    public IClassProvider getClassProvider() {
-        return this.delegate.getClassProvider();
-    }
+   public void beginPhase() {
+      this.delegate.beginPhase();
+   }
 
-    @Override
-    public IClassBytecodeProvider getBytecodeProvider() {
-        return this.delegate.getBytecodeProvider();
-    }
+   public void checkEnv(Object bootSource) {
+      this.delegate.checkEnv(bootSource);
+   }
 
-    @Override
-    public ITransformerProvider getTransformerProvider() {
-        return this.delegate.getTransformerProvider();
-    }
+   public ReEntranceLock getReEntranceLock() {
+      return this.delegate.getReEntranceLock();
+   }
 
-    @Override
-    public IClassTracker getClassTracker() {
-        return this.delegate.getClassTracker();
-    }
+   public IClassProvider getClassProvider() {
+      return this.delegate.getClassProvider();
+   }
 
-    @Override
-    public IMixinAuditTrail getAuditTrail() {
-        return this.delegate.getAuditTrail();
-    }
+   public IClassBytecodeProvider getBytecodeProvider() {
+      return this.delegate.getBytecodeProvider();
+   }
 
-    @Override
-    public Collection<String> getPlatformAgents() {
-        return this.delegate.getPlatformAgents();
-    }
+   public ITransformerProvider getTransformerProvider() {
+      return this.delegate.getTransformerProvider();
+   }
 
-    @Override
-    public IContainerHandle getPrimaryContainer() {
-        return this.delegate.getPrimaryContainer();
-    }
+   public IClassTracker getClassTracker() {
+      return this.delegate.getClassTracker();
+   }
 
-    @Override
-    public Collection<IContainerHandle> getMixinContainers() {
-        return this.delegate.getMixinContainers();
-    }
+   public IMixinAuditTrail getAuditTrail() {
+      return this.delegate.getAuditTrail();
+   }
 
-    @Override
-    public String getSideName() {
-        return this.delegate.getSideName();
-    }
+   public Collection<String> getPlatformAgents() {
+      return this.delegate.getPlatformAgents();
+   }
 
-    @Override
-    public MixinEnvironment.CompatibilityLevel getMinCompatibilityLevel() {
-        return this.delegate.getMinCompatibilityLevel();
-    }
+   public IContainerHandle getPrimaryContainer() {
+      return this.delegate.getPrimaryContainer();
+   }
 
-    @Override
-    public MixinEnvironment.CompatibilityLevel getMaxCompatibilityLevel() {
-        return this.delegate.getMaxCompatibilityLevel();
-    }
+   public Collection<IContainerHandle> getMixinContainers() {
+      return this.delegate.getMixinContainers();
+   }
 
-    @Override
-    public ILogger getLogger(String name) {
-        return this.delegate.getLogger(name);
-    }
+   public String getSideName() {
+      return this.delegate.getSideName();
+   }
+
+   public CompatibilityLevel getMinCompatibilityLevel() {
+      return this.delegate.getMinCompatibilityLevel();
+   }
+
+   public CompatibilityLevel getMaxCompatibilityLevel() {
+      return this.delegate.getMaxCompatibilityLevel();
+   }
+
+   public ILogger getLogger(String name) {
+      return this.delegate.getLogger(name);
+   }
 }

@@ -65,8 +65,8 @@ final class ClassPrefetch implements ClassFileTransformer {
 
     static void install(String side) throws Throwable {
         Instrumentation instrumentation = ModuleGraphFix.instrumentation();
-        Path file = Config.FILE.resolveSibling("slothfullllll-classes-" + side + ".txt");
-        Path lateFile = Config.FILE.resolveSibling("slothfullllll-classes-" + side + "-late.txt");
+        Path file = Config.FILE.resolveSibling("wakefulllll-classes-" + side + ".txt");
+        Path lateFile = Config.FILE.resolveSibling("wakefulllll-classes-" + side + "-late.txt");
         boolean lateEnabled = Config.enabled("late_class_prefetch");
         instrumentation.addTransformer(new ClassPrefetch(instrumentation, file, lateFile, read(file), lateEnabled ? read(lateFile) : List.of(), lateEnabled), false);
     }

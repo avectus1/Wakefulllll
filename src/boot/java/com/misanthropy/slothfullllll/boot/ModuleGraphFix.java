@@ -316,7 +316,7 @@ final class ModuleGraphFix {
         }
         Field field = agent.getField("instrumentation");
         if (field.get(null) == null) {
-            Path jar = Files.createTempFile("slothfullllll-agent", ".jar");
+            Path jar = Files.createTempFile("wakefulllll-agent", ".jar");
             try {
                 Manifest manifest = new Manifest();
                 Attributes attributes = manifest.getMainAttributes();

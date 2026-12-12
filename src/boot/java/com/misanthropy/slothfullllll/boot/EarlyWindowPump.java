@@ -1,8 +1,8 @@
 package com.misanthropy.slothfullllll.boot;
 
 import java.util.function.BooleanSupplier;
-import net.minecraftforge.fml.loading.FMLLoader;
-import net.minecraftforge.fml.loading.ImmediateWindowHandler;
+import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.fml.loading.ImmediateWindowHandler;
 
 final class EarlyWindowPump implements BooleanSupplier {
     private static volatile boolean stopped;
@@ -18,7 +18,7 @@ final class EarlyWindowPump implements BooleanSupplier {
             }
             return true;
         } catch (Throwable t) {
-            SlothfullllllService.LOGGER.warn("Early window pump stopped, the window is only updated by Forge from now on..", t);
+            SlothfullllllService.LOGGER.warn("Early window pump stopped, the window is only updated by NeoForge from now on..", t);
             return false;
         }
     }

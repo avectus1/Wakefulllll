@@ -13,7 +13,7 @@ import org.spongepowered.asm.service.IMixinService;
 import org.spongepowered.asm.service.MixinService;
 
 public final class SlothfullllllService implements ITransformationService {
-    static final Logger LOGGER = LogManager.getLogger("Slothfullllll");
+    static final Logger LOGGER = LogManager.getLogger("Wakefulllll");
 
     public SlothfullllllService() {
         if (Config.enabled("skip_bytecode_verification")) {
@@ -51,20 +51,12 @@ public final class SlothfullllllService implements ITransformationService {
                 LOGGER.warn("Event listener unregister unavailable, listeners are unregistered the normal way instead..", t);
             }
         }
-        if (Config.enabled("event_bus_parent_cache")) {
+        // mod_stage_order is not ported: FML 4 already schedules mod tasks by their dependencies
+        if (Config.enabled("early_window_pump")) {
             try {
-                LoaderPatches.eventBusParentCache();
+                LoaderPatches.classLoaderHooks(false, true);
             } catch (Throwable t) {
-                LOGGER.warn("Event parent class cache unavailable, parent classes are looked up the normal way instead..", t);
-            }
-        }
-        boolean stages = Config.enabled("mod_stage_order");
-        boolean pump = Config.enabled("early_window_pump");
-        if (stages || pump) {
-            try {
-                LoaderPatches.classLoaderHooks(stages, pump);
-            } catch (Throwable t) {
-                LOGGER.warn("Mod stage ordering and early window pump unavailable, mods load the normal way instead..", t);
+                LOGGER.warn("Early window pump unavailable, the window is only updated by NeoForge instead..", t);
             }
         }
         if (Config.enabled("jar_packages")) {
@@ -81,32 +73,11 @@ public final class SlothfullllllService implements ITransformationService {
                 LOGGER.warn("Faster jar reads unavailable, jar files are read the normal way instead..", t);
             }
         }
-        if (Config.enabled("event_bus_growth")) {
-            try {
-                LoaderPatches.eventBusGrowth();
-            } catch (Throwable t) {
-                LOGGER.warn("Event listener list growth unavailable, listener lists grow the normal way instead..", t);
-            }
-        }
         if (Config.enabled("union_fs_open")) {
             try {
                 LoaderPatches.unionFsOpen();
             } catch (Throwable t) {
                 LOGGER.warn("Unlocked union file system open unavailable, jars open the normal way instead..", t);
-            }
-        }
-        if (Config.enabled("parallel_mod_scan")) {
-            try {
-                LoaderPatches.parallelModScan();
-            } catch (Throwable t) {
-                LOGGER.warn("Parallel mod scan unavailable, mods are scanned one by one instead..", t);
-            }
-        }
-        if (Config.enabled("parallel_class_scan")) {
-            try {
-                LoaderPatches.parallelClassScan();
-            } catch (Throwable t) {
-                LOGGER.warn("Parallel class scan unavailable, mod classes are scanned on one thread instead..", t);
             }
         }
         if (Config.enabled("mod_scan_cache")) {
@@ -127,7 +98,7 @@ public final class SlothfullllllService implements ITransformationService {
 
     @Override
     public String name() {
-        return "slothfullllll";
+        return "wakefulllll";
     }
 
     @Override
@@ -185,9 +156,8 @@ public final class SlothfullllllService implements ITransformationService {
     public void onLoad(IEnvironment env, Set<String> otherServices) {
     }
 
-    @SuppressWarnings("rawtypes")
     @Override
-    public List<ITransformer> transformers() {
+    public List<? extends ITransformer<?>> transformers() {
         return List.of();
     }
 }

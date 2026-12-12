@@ -10,7 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.BiPredicate;
+import cpw.mods.niofs.union.UnionPathFilter;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -70,12 +70,8 @@ public final class PackagesHook {
         if (base.getFileSystem() != FileSystems.getDefault() || !Files.isRegularFile(base)) {
             return null;
         }
-        BiPredicate<String, String> filter = (BiPredicate<String, String>) f[3].get(filesystem);
-        String sBase = base.toString().replace('\\', '/');
-        if (sBase.length() > 1 && sBase.startsWith("/")) {
-            sBase = sBase.substring(1);
-        }
-        if (filter != null && !filter.test("/", sBase)) {
+        UnionPathFilter filter = (UnionPathFilter) f[3].get(filesystem);
+        if (filter != null && !filter.test("/", base)) {
             return null;
         }
         Set<String> out = new HashSet<>();
@@ -94,7 +90,7 @@ public final class PackagesHook {
                 if (slash <= 0) {
                     continue;
                 }
-                if (filter != null && !visible(name, slash, sBase, filter, dirs)) {
+                if (filter != null && !visible(name, slash, base, filter, dirs)) {
                     continue;
                 }
                 out.add(name.substring(0, slash).replace('/', '.'));
@@ -112,7 +108,7 @@ public final class PackagesHook {
                 && !name.equals("..") && !name.startsWith("../") && !name.contains("/../") && !name.endsWith("/..");
     }
 
-    private static boolean visible(String name, int slash, String sBase, BiPredicate<String, String> filter, Map<String, Boolean> dirs) {
+    private static boolean visible(String name, int slash, Path base, UnionPathFilter filter, Map<String, Boolean> dirs) {
         int from = 0;
         while (true) {
             int next = name.indexOf('/', from);
@@ -122,7 +118,7 @@ public final class PackagesHook {
             String dir = name.substring(0, next + 1);
             Boolean ok = dirs.get(dir);
             if (ok == null) {
-                ok = filter.test(dir, sBase);
+                ok = filter.test(dir, base);
                 dirs.put(dir, ok);
             }
             if (!ok) {
@@ -130,6 +126,6 @@ public final class PackagesHook {
             }
             from = next + 1;
         }
-        return filter.test(name, sBase);
+        return filter.test(name, base);
     }
 }
