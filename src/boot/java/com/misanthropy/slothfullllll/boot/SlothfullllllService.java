@@ -3,10 +3,12 @@ package com.misanthropy.slothfullllll.boot;
 import cpw.mods.modlauncher.api.IEnvironment;
 import cpw.mods.modlauncher.api.ITransformationService;
 import cpw.mods.modlauncher.api.ITransformer;
+import cpw.mods.modlauncher.serviceapi.ILaunchPluginService;
 import java.util.List;
 import java.util.Set;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.spongepowered.asm.launch.MixinLaunchPluginLegacy;
 import org.spongepowered.asm.service.IMixinService;
 import org.spongepowered.asm.service.MixinService;
 
@@ -156,6 +158,12 @@ public final class SlothfullllllService implements ITransformationService {
             return;
         }
         try {
+            ILaunchPluginService mixinPlugin = environment.findLaunchPlugin(MixinLaunchPluginLegacy.NAME).orElse(null);
+            if (!(mixinPlugin instanceof MixinLaunchPluginLegacy)
+                    || Unsafes.UNSAFE.getObject(mixinPlugin, Unsafes.offset(MixinLaunchPluginLegacy.class, "service")) == null) {
+                LOGGER.info("Mixin is not the stock ModLauncher one or is not set up yet, mixin config lookup left as is");
+                return;
+            }
             IMixinService current = MixinService.getService();
             if (current instanceof FastResourceMixinService) {
                 return;
