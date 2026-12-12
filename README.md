@@ -1,7 +1,7 @@
 ﻿# Wakefulllll
 
 **Faster startup for bigger modpacks**  
-*Forge 1.21.1 | Client & Server | dont really have a % of improvement, will be added in the future
+*NeoForge 1.21.1 | Client & Server | dont really have a % of improvement, will be added in the future
 
 Wakefulllll makes big modpacks start faster. Basically reduces slow work the game does before you see the title screen.
 
